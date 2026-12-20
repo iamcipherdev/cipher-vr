@@ -1,54 +1,64 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>CIPHER VR</title>
+<title>CIPHER VR v2</title>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui;color:#fff}
 #wrap{display:flex;height:100%}.eye{flex:1;position:relative;overflow:hidden}
 video.cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.win{position:absolute;background:rgba(12,12,18,.82);border:1px solid rgba(255,255,255,.4);border-radius:16px;padding:12px 16px;text-align:center;backdrop-filter:blur(6px);transition:box-shadow .15s}
+.win{position:absolute;background:rgba(12,12,18,.85);border:1px solid rgba(255,255,255,.4);border-radius:16px;padding:12px 16px;text-align:center;backdrop-filter:blur(6px)}
 .win.hot{box-shadow:0 0 0 3px #e67e22}.win b{font-size:24px}.win span{display:block;opacity:.75;font-size:12px}
-#clock{left:50%;top:16%;transform:translateX(-50%)}
-#yt{left:50%;top:46%;transform:translate(-50%,-50%);width:62%}
-#yt iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px}
-#tip{left:50%;bottom:9%;transform:translateX(-50%);font-size:13px}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;pointer-events:none}
 #dot{position:fixed;width:22px;height:22px;border:3px solid #e67e22;border-radius:50%;z-index:9;pointer-events:none;display:none;transform:translate(-50%,-50%)}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:10px;z-index:10}
 button{border:0;border-radius:99px;padding:12px 18px;font-size:15px;background:#f7f2ea;color:#16130f}
 #msg{position:fixed;top:10px;left:0;right:0;text-align:center;z-index:10;text-shadow:0 1px 6px #000;font-size:14px}</style></head>
-<body><div id="msg">CIPHER VR — Start dabao, camera ki ijazat do</div><div id="dot"></div>
+<body><div id="msg">CIPHER VR v2 — Start dabao, camera ki ijazat do</div><div id="dot"></div>
 <div id="wrap"></div>
-<div id="bar"><button id="start">Start VR</button><button id="mode">Do Screen / Ek Screen</button></div>
+<div id="bar"><button id="start">Start VR</button><button id="mode">Do Screen / Ek Screen</button><button id="ytbtn">YouTube Chalao</button></div>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script>
-let stereo=true,stream=null,hands=null;
+let stereo=true,stream=null,ytOn=false;
+const wins={clock:{x:50,y:15},yt:{x:50,y:48},tip:{x:50,y:86}};
 function eyeHTML(){return `<video class="cam" autoplay playsinline muted></video>
-<div class="win" data-w="clock" style="left:50%;top:14%;transform:translateX(-50%)"><b class="clk">--:--</b><span>CIPHER VR</span></div>
-<div class="win" data-w="yt" style="left:50%;top:47%;transform:translate(-50%,-50%);width:64%"><b style="font-size:16px">YouTube Screen</b><span>ungli is khirki par rakho, pinch karo</span></div>
-<div class="win" data-w="tip" style="left:50%;bottom:10%;transform:translateX(-50%);font-size:13px">Haath camera ke saamne lao — narangi gola ungli hai</div>`}
+<div class="win" data-w="clock"><b class="clk">--:--</b><span>CIPHER VR v2</span></div>
+<div class="win" data-w="yt" style="width:64%"><b style="font-size:15px">YouTube Screen</b><span class="ythint">neechay wala button dabao, phir pinch karke ghaseeto</span><div class="ytbox"></div></div>
+<div class="win" data-w="tip" style="font-size:13px">Pinch karke khirki ghaseeto · sar ghumao, khirki jagah par rukegi</div>`}
+function place(){document.querySelectorAll('.win').forEach(w=>{let p=wins[w.dataset.w];
+ w.style.left=p.x+'%';w.style.top=p.y+'%';w.style.transform='translate(-50%,-50%)'})}
 function render(){const w=document.getElementById('wrap');w.innerHTML='';
  for(let i=0;i<(stereo?2:1);i++){let d=document.createElement('div');d.className='eye';d.innerHTML=eyeHTML();w.appendChild(d)}
- if(stream)document.querySelectorAll('video.cam').forEach(v=>v.srcObject=stream);tick()}
+ if(stream)document.querySelectorAll('video.cam').forEach(v=>v.srcObject=stream);
+ if(ytOn)document.querySelectorAll('.ytbox').forEach(b=>b.innerHTML='<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1" allow="autoplay"></iframe>');
+ place();tick()}
 function tick(){let s=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
  document.querySelectorAll('.clk').forEach(e=>e.textContent=s)}
 setInterval(tick,1000);render();
 document.getElementById('mode').onclick=()=>{stereo=!stereo;render()};
+document.getElementById('ytbtn').onclick=()=>{ytOn=!ytOn;render()};
 document.getElementById('start').onclick=async()=>{
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});
-  render();document.getElementById('msg').textContent='VR chal raha hai — phone VR Box mein lagao, haath saamne lao';
+  render();document.getElementById('msg').textContent='VR v2 chal raha hai — pinch karke khirki ghaseeto';
   if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
   startHands();
  }catch(e){document.getElementById('msg').textContent='Camera nahi khula: '+e.message}};
+let drag=null;
 async function startHands(){
- if(!window.Hands){document.getElementById('msg').textContent='Haath wala hissa load nahi hua, VR phir bhi chal raha hai';return}
- hands=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands/'+f});
+ if(!window.Hands)return;
+ const hands=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands/'+f});
  hands.setOptions({maxNumHands:1,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.6});
  hands.onResults(r=>{const dot=document.getElementById('dot');
-  if(r.multiHandLandmarks&&r.multiHandLandmarks[0]){let p=r.multiHandLandmarks[0][8];
+  if(r.multiHandLandmarks&&r.multiHandLandmarks[0]){let lm=r.multiHandLandmarks[0],p=lm[8],th=lm[4];
    dot.style.display='block';dot.style.left=(p.x*100)+'%';dot.style.top=(p.y*100)+'%';
-   let th=r.multiHandLandmarks[0][4],pinch=Math.hypot(p.x-th.x,p.y-th.y)<0.05;
-   document.querySelectorAll('.win').forEach(w=>{let b=w.getBoundingClientRect();
-    let inside=p.x*innerWidth>b.left&&p.x*innerWidth<b.right&&p.y*innerHeight>b.top&&p.y*innerHeight<b.bottom;
-    w.classList.toggle('hot',inside&&pinch)})}
-  else dot.style.display='none'});
+   let pinch=Math.hypot(p.x-th.x,p.y-th.y)<0.05;
+   if(pinch&&!drag){document.querySelectorAll('.win').forEach(w=>{let b=w.getBoundingClientRect();
+     if(p.x*innerWidth>b.left&&p.x*innerWidth<b.right&&p.y*innerHeight>b.top&&p.y*innerHeight<b.bottom)drag=w.dataset.w})}
+   if(pinch&&drag){wins[drag].x=p.x*100;wins[drag].y=p.y*100;place();
+    document.querySelectorAll('.win').forEach(w=>w.classList.toggle('hot',w.dataset.w===drag))}
+   if(!pinch){drag=null;document.querySelectorAll('.win').forEach(w=>w.classList.remove('hot'))}
+  }else dot.style.display='none'});
  const v=document.createElement('video');v.srcObject=stream;await v.play();
  (async function loop(){if(stream){try{await hands.send({image:v})}catch(e){}}requestAnimationFrame(loop)})();
 }
+window.addEventListener('deviceorientation',e=>{
+ let x=(e.gamma||0)*0.6,y=((e.beta||45)-45)*0.6;
+ document.querySelectorAll('.win').forEach(w=>{let p=wins[w.dataset.w];
+  w.style.transform=`translate(calc(-50% + ${-x}px),calc(-50% + ${-y}px))`})});
 </script></body></html>
